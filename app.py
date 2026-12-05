@@ -7,6 +7,7 @@ from paper_trading import (
     check_paper_trade,
     INITIAL_BALANCE
 )
+from paper_engine import run_paper_engine
 
 app = Flask(__name__)
 
@@ -90,6 +91,20 @@ def paper_test():
             balance + profit_loss, 2
         )
     })
+
+
+@app.route("/paper-engine")
+def paper_engine():
+    try:
+        result = run_paper_engine()
+        return jsonify(result)
+
+    except Exception as error:
+        return jsonify({
+            "success": False,
+            "error": str(error),
+            "real_money": False
+        }), 500
 
 
 if __name__ == "__main__":
