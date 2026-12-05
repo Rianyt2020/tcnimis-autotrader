@@ -1,6 +1,12 @@
 
 from flask import Flask, jsonify
 from market_data import get_market_data
+from paper_trading import (
+    calculate_signal,
+    open_paper_trade,
+    check_paper_trade,
+    INITIAL_BALANCE
+)
 
 app = Flask(__name__)
 
@@ -41,6 +47,49 @@ def market_data():
             "success": False,
             "error": str(error)
         }), 500
+
+
+@app.route("/paper-test")
+def paper_test():
+    previous_price = 100.00
+    entry_price = 101.00
+    exit_price = 106.00
+
+    signal = calculate_signal(
+        previous_price,
+        entry_price
+    )
+
+    trade, balance = open_paper_trade(
+        "BTCUSDT",
+        signal,
+        entry_price,
+        INITIAL_BALANCE
+    )
+
+    if trade is None:
+        return jsonify({
+            "success": False,
+            "error": "Could not open simulated trade"
+        }), 400
+
+    trade, profit_loss = check_paper_trade(
+        trade,
+        exit_price
+    )
+
+    return jsonify({
+        "success": True,
+        "mode": "paper_trading",
+        "real_money": False,
+        "initial_balance": INITIAL_BALANCE,
+        "signal": signal,
+        "trade": trade,
+        "profit_loss": profit_loss,
+        "simulated_balance": round(
+            balance + profit_loss, 2
+        )
+    })
 
 
 if __name__ == "__main__":
