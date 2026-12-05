@@ -21,6 +21,11 @@ def run_paper_engine():
     market = get_market_data()
     results = []
 
+    current_prices = {
+        item["symbol"]: float(item["price"])
+        for item in market["crypto"]
+    }
+
     for item in market["crypto"]:
         symbol = item["symbol"]
         price = float(item["price"])
@@ -109,6 +114,39 @@ def run_paper_engine():
 
         previous_prices[symbol] = price
 
+    # Calculate unrealized profit/loss
+    unrealized_profit_loss = 0.0
+
+    for symbol, trade in open_trades.items():
+        current_price = current_prices.get(symbol)
+
+        if current_price is None:
+            continue
+
+        if trade["direction"] == "BUY":
+            pnl = (
+                current_price - trade["entry_price"]
+            ) * trade["quantity"]
+        else:
+            pnl = (
+                trade["entry_price"] - current_price
+            ) * trade["quantity"]
+
+        unrealized_profit_loss += pnl
+
+    # Calculate allocated capital
+    allocated_capital = sum(
+        trade["trade_amount"]
+        for trade in open_trades.values()
+    )
+
+    # Calculate total account equity
+    account_equity = (
+        balance
+        + allocated_capital
+        + unrealized_profit_loss
+    )
+
     return {
         "success": True,
         "mode": "paper_trading",
@@ -116,6 +154,11 @@ def run_paper_engine():
         "trading_enabled": False,
         "starting_balance": INITIAL_BALANCE,
         "available_balance": round(balance, 2),
+        "allocated_capital": round(allocated_capital, 2),
+        "unrealized_profit_loss": round(
+            unrealized_profit_loss, 2
+        ),
+        "account_equity": round(account_equity, 2),
         "open_positions": list(open_trades.values()),
         "recent_closed_trades": trade_history[-20:],
         "market_results": results,
