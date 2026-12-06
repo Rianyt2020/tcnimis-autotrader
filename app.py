@@ -8,6 +8,7 @@ from paper_trading import (
     INITIAL_BALANCE
 )
 from paper_engine import run_paper_engine
+from database import get_paper_account
 
 app = Flask(__name__)
 
@@ -102,6 +103,29 @@ def paper_engine():
     except Exception as error:
         return jsonify({
             "success": False,
+            "error": str(error),
+            "real_money": False
+        }), 500
+
+
+@app.route("/database-test")
+def database_test():
+    try:
+        account = get_paper_account()
+
+        return jsonify({
+            "success": True,
+            "database": "connected",
+            "account_name": account["account_name"],
+            "starting_balance": float(account["starting_balance"]),
+            "available_balance": float(account["available_balance"]),
+            "real_money": False
+        })
+
+    except Exception as error:
+        return jsonify({
+            "success": False,
+            "database": "connection_failed",
             "error": str(error),
             "real_money": False
         }), 500
