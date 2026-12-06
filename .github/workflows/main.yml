@@ -1,0 +1,26 @@
+
+name: TCNIMIS Paper Trading Scheduler
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-paper-engine:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Run TCNIMIS paper engine
+        env:
+          ENGINE_KEY: ${{ secrets.TRADING_ENGINE_KEY }}
+        run: |
+          if [ -z "$ENGINE_KEY" ]; then
+            echo "TRADING_ENGINE_KEY secret is missing"
+            exit 1
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --max-time 120 \
+            -H "X-Engine-Key: $ENGINE_KEY" \
+            https://tcnimis-autotrader.onrender.com/paper-engine
