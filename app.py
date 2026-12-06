@@ -27,7 +27,7 @@ from database import (
     create_broker_execution_intent,
     update_broker_execution
 )
-
+from position_monitor import monitor_demo_positions
 app = Flask(__name__)
 
 FXAPIS_BASE_URL = "https://api.fxapis.com"
