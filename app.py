@@ -2,7 +2,7 @@
 import os
 import secrets
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from market_data import get_market_data
 
 from paper_trading import (
@@ -27,6 +27,106 @@ def home():
         "markets": ["crypto", "forex"],
         "message": "Automated trading system initialized"
     })
+
+
+@app.route("/control")
+def control():
+    html = """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>TCNIMIS AutoTrader Control</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: #111827;
+                color: white;
+                padding: 25px;
+            }
+            input, button {
+                width: 100%;
+                padding: 14px;
+                margin-top: 12px;
+                box-sizing: border-box;
+                border-radius: 8px;
+            }
+            input {
+                background: #fff;
+                color: #111;
+                border: 1px solid #ccc;
+            }
+            button {
+                background: #16a34a;
+                color: white;
+                border: 0;
+                font-weight: bold;
+            }
+            button:disabled {
+                opacity: 0.5;
+            }
+            pre {
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+        </style>
+    </head>
+    <body>
+        <h2>TCNIMIS AutoTrader</h2>
+        <p>Private Paper Trading Control</p>
+
+        <input id="engineKey" type="password"
+               autocomplete="off"
+               placeholder="Enter your private engine key">
+
+        <button id="runButton" onclick="runEngine()">
+            RUN PAPER ENGINE
+        </button>
+
+        <pre id="result">Engine is waiting.</pre>
+
+        <script>
+        async function runEngine() {
+            const input = document.getElementById("engineKey");
+            const button = document.getElementById("runButton");
+            const result = document.getElementById("result");
+
+            const key = input.value.trim();
+
+            if (!key) {
+                result.textContent = "Enter your private key.";
+                return;
+            }
+
+            input.value = "";
+            button.disabled = true;
+            result.textContent = "Running paper engine...";
+
+            try {
+                const response = await fetch("/paper-engine", {
+                    method: "GET",
+                    headers: {
+                        "X-Engine-Key": key
+                    }
+                });
+
+                const data = await response.json();
+                result.textContent =
+                    "HTTP " + response.status + "\\n" +
+                    JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                result.textContent =
+                    "Request failed: " + error.message;
+            }
+
+            button.disabled = false;
+        }
+        </script>
+    </body>
+    </html>
+    """
+    return Response(html, mimetype="text/html")
 
 
 @app.route("/health")
