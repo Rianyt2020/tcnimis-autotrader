@@ -906,6 +906,39 @@ def dashboard_data():
 
 
 # --------------------------------------------------
+# DEMO POSITION MONITORING
+# --------------------------------------------------
+
+@app.route("/fxapis/monitor", methods=["POST"])
+def fxapis_monitor():
+    if not authorized():
+        return jsonify({
+            "success": False,
+            "error": "Unauthorized"
+        }), 401
+
+    try:
+        account = get_fxapis_demo_account()
+
+        result = monitor_demo_positions(
+            account=account,
+            fxapis_get=fxapis_get,
+            supabase=supabase,
+            account_login=FXAPIS_LOGIN
+        )
+
+        return jsonify(result), (
+            200 if result.get("success") else 502
+        )
+
+    except Exception as error:
+        return jsonify({
+            "success": False,
+            "error": str(error),
+            "real_money": False
+        }), 502
+
+# --------------------------------------------------
 # HEADWAY DEMO ACCOUNT MONITORING
 # --------------------------------------------------
 
