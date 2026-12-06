@@ -1,12 +1,17 @@
 
-from flask import Flask, jsonify
+import os
+import secrets
+
+from flask import Flask, jsonify, request
 from market_data import get_market_data
+
 from paper_trading import (
     calculate_signal,
     open_paper_trade,
     check_paper_trade,
     INITIAL_BALANCE
 )
+
 from paper_engine import run_paper_engine
 from database import get_paper_account
 
@@ -96,6 +101,18 @@ def paper_test():
 
 @app.route("/paper-engine")
 def paper_engine():
+    supplied_key = request.headers.get("X-Engine-Key", "")
+    expected_key = os.environ.get("TRADING_ENGINE_KEY", "")
+
+    if not expected_key or not secrets.compare_digest(
+        supplied_key, expected_key
+    ):
+        return jsonify({
+            "success": False,
+            "error": "Unauthorized",
+            "real_money": False
+        }), 401
+
     try:
         result = run_paper_engine()
         return jsonify(result)
@@ -117,8 +134,12 @@ def database_test():
             "success": True,
             "database": "connected",
             "account_name": account["account_name"],
-            "starting_balance": float(account["starting_balance"]),
-            "available_balance": float(account["available_balance"]),
+            "starting_balance": float(
+                account["starting_balance"]
+            ),
+            "available_balance": float(
+                account["available_balance"]
+            ),
             "real_money": False
         })
 
